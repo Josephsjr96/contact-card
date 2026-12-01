@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'qa','spot-it-menu');
   fs.readFile(file,(error,data)=>{if(error)return res.writeHead(404).end();res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(data)});
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- const url='http://127.0.0.1:'+server.address().port+'/samples/spot-it/';
+ const url=process.env.GAME_URL||'http://127.0.0.1:'+server.address().port+'/samples/spot-it/';
  browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  const page=await browser.newPage({viewport:{width:1366,height:900}}),errors=[];
  page.on('pageerror',error=>errors.push(error.message));

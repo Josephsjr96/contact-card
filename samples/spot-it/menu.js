@@ -20,6 +20,7 @@
   if($('result-modal').open)$('result-modal').close();
   seen();$('menu-art-slot').appendChild(art);
   $('menu-pace').value=$('difficulty').value;
+  document.querySelector('input[name="game-difficulty"][value="'+gameDifficulty+'"]').checked=true;
   $('menu-resume').hidden=!(started&&paused);
   $('menu-solo').textContent=started?'New solo game':'Play solo';
   screen('menu');
@@ -31,9 +32,10 @@
  }
  $('skip-intro').addEventListener('click',()=>open());
  $('menu-solo').addEventListener('click',()=>{
-  $('difficulty').value=$('menu-pace').value;showGame();initGame();
+  applyDifficulty(selectedDifficulty());$('difficulty').value=$('menu-pace').value;showGame();initGame();
   $('p1-card').querySelector('.symbol')?.focus({preventScroll:true});
  });
+ document.querySelectorAll('input[name="game-difficulty"]').forEach(input=>input.addEventListener('change',()=>{$('menu-pace').value=String(DIFFICULTIES[selectedDifficulty()].pace)}));
  $('menu-resume').addEventListener('click',()=>{showGame(true);if(paused)togglePause()});
  $('menu-pvp').addEventListener('click',()=>window.SPOT_PVP?.showJoin());
  $('menu-help').addEventListener('click',()=>$('help-button').click());

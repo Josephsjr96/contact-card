@@ -23,26 +23,27 @@
   return room;
  }
  async function request(path,name){
-  const response=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name}),signal:AbortSignal.timeout(12000)});
+  const response=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,difficulty:$('start-menu').hidden?gameDifficulty:selectedDifficulty()}),signal:AbortSignal.timeout(12000)});
   const data=await response.json();if(!response.ok)throw Error(data.error||'Could not open the room.');return data;
  }
  function send(data){if(pvp?.socket?.readyState===WebSocket.OPEN){pvp.socket.send(JSON.stringify(data));return true}return false}
  function claimRemote(symbol){if(!pvp||!roundActive||pvp.pending)return;pvp.pending=true;roundActive=false;clearSelection();if(!send({type:'claim',round:pvp.state.round,symbol})){pvp.pending=false;setStatus('Connection lost. Reconnecting…')}}
  function readyRemote(){if(!pvp)return;if(pvp.socket?.readyState!==WebSocket.OPEN){pvp.attempts=0;connect();return}const s=pvp.state;send({type:s&&s.you===s.host&&s.players.length>=2&&s.players.every(player=>player.ready&&player.online)?'start':'ready'})}
- function connectionLost(message){if(!pvp)return;roundActive=false;clearSelection();if(drag?.g)cancelDrag();else drag=null;$('start-button').disabled=false;$('start-button').textContent='Reconnect';setStatus(message);$('opponent-presence').textContent='Reconnecting…'}
+ function connectionLost(message){if(!pvp)return;window.SPOT_VOICE?.disconnect();roundActive=false;clearSelection();if(drag?.g)cancelDrag();else drag=null;$('start-button').disabled=false;$('start-button').textContent='Reconnect';setStatus(message);$('opponent-presence').textContent='Reconnecting…'}
  function connect(){
   if(!pvp)return;clearTimeout(connectTimer);const current=pvp;
   if(current.socket&&[WebSocket.OPEN,WebSocket.CONNECTING].includes(current.socket.readyState))return;
   $('start-button').disabled=true;setStatus('Connecting to your room…');
-  const socket=new WebSocket(API.replace(/^http/,'ws')+'/rooms/'+current.room+'/socket',['spot-it',current.session.token]);current.socket=socket;
+  const socket=new WebSocket(API.replace(/^http/,'ws')+'/rooms/'+current.room+'/socket',['spot-it',current.session.token]);current.socket=socket;socket.binaryType='arraybuffer';
   const timeout=setTimeout(()=>{if(socket.readyState!==WebSocket.OPEN)socket.close()},12000);
-  socket.onopen=()=>{clearTimeout(timeout);if(pvp!==current)return;current.attempts=0};
-  socket.onmessage=event=>{if(pvp!==current)return;let data;try{data=JSON.parse(event.data)}catch{return}if(data.type==='state'){current.pending=false;paintState(data)}else if(data.type==='error'){current.pending=false;setStatus(data.message,'bad')}};
+  socket.onopen=()=>{clearTimeout(timeout);if(pvp!==current)return;current.attempts=0;window.SPOT_VOICE?.setSession(current)};
+  socket.onmessage=event=>{if(pvp!==current)return;if(event.data instanceof ArrayBuffer){window.SPOT_VOICE?.receive(event.data);return}let data;try{data=JSON.parse(event.data)}catch{return}if(data.type==='state'){current.pending=false;paintState(data)}else if(data.type==='error'){current.pending=false;setStatus(data.message,'bad')}};
   socket.onerror=()=>{};
   socket.onclose=event=>{clearTimeout(timeout);if(pvp!==current)return;connectionLost(event.code===4001?'This player is connected in another tab.':event.code===4004?'This room expired. Leave and create a new link.':'Connection lost. Reconnecting…');if([4001,4004].includes(event.code))return;if(current.attempts++<5)connectTimer=setTimeout(connect,Math.min(5000,500*2**current.attempts));else setStatus('Connection lost. Press Reconnect to try again.')};
  }
  function paintState(state){
   if(!pvp)return;const previous=pvp.state;pvp.state=state;pvp.clockOffset=state.serverNow-Date.now();
+  applyDifficulty(state.difficulty||'normal');
   const me=state.players[state.you];
   // State broadcasts can repeat on reconnect or when previewing a different player.
   // Sound follows authoritative transitions, never a local claim or a card repaint.
@@ -86,11 +87,11 @@
   window.SPOT_MENU?.showGame();
   stopTimers();roundActive=false;if(drag?.g)cancelDrag();else drag=null;clearSelection();if($('result-modal').open)$('result-modal').close();
   pvp={room,session,socket:null,state:null,attempts:0,pending:false,claim:claimRemote,ready:readyRemote};
-  document.body.classList.add('pvp-mode');$('pvp-button').hidden=true;$('room-strip').hidden=false;$('room-link').value=linkFor(room);$('difficulty').hidden=true;$('pause-button').hidden=true;$('ai-timer-wrap').hidden=true;
+  window.SPOT_VOICE?.setSession(pvp);document.body.classList.add('pvp-mode');$('pvp-button').hidden=true;$('room-strip').hidden=false;$('room-link').value=linkFor(room);$('difficulty').hidden=true;$('pause-button').hidden=true;$('ai-timer-wrap').hidden=true;
   history.replaceState(null,'',linkFor(room));connect();
  }
  function leave(){
-  clearTimeout(connectTimer);const old=pvp;pvp=null;old?.socket?.close(1000,'Left room');
+  clearTimeout(connectTimer);const old=pvp;pvp=null;window.SPOT_VOICE?.setSession(null);old?.socket?.close(1000,'Left room');
   document.body.classList.remove('pvp-mode');$('pvp-button').hidden=false;$('room-strip').hidden=true;$('difficulty').hidden=false;$('pause-button').hidden=false;$('ai-timer-wrap').hidden=false;
   $('start-button').disabled=false;$('start-button').textContent='Start ↗';$('pause-button').disabled=true;$('pause-button').textContent='Pause';$('self-name').textContent='YOU';$('opponent-name').textContent='AI';document.querySelector('.deck.ai .card-label').textContent='AI';aiCardEl.setAttribute('aria-label','AI card');$('play-again').textContent='Again ↗';
   const url=new URL(location.href);url.searchParams.delete('room');history.replaceState(null,'',url);stopTimers();roundActive=started=paused=false;p1Score=aiScore=round=0;updateScores();deal();$('round-label').textContent='Round 01';setStatus('Press Start when you’re ready.');if($('result-modal').open)$('result-modal').close();window.SPOT_MENU?.open();

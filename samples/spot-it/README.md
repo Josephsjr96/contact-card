@@ -2,11 +2,15 @@
 
 A browser matching game in the portfolio’s Game Design section at `../../#game-design`.
 
-Each card has ten distinct objects from 32 inline SVG illustrations, with exactly one object shared with the table card. Drag the match onto its twin or select both using touch, mouse or keyboard. The first player to 20 points wins. A 1.7-second card-matching intro leads to a simple start menu with solo play, 2–6-player rooms, pace selection and help. Skip or Escape dismisses the intro; reduced-motion visitors and room invites bypass it. The intro runs once per tab session. Returning to the menu pauses a solo match and offers Resume game; leaving an online room returns to the menu.
+Cards use 40 inline SVG illustrations, with exactly one object shared with the table card. Easy and Normal have 10 items per card; I’m Crazy has 20. Easy defaults to the gentler 6.5-second AI, Normal preserves the original 4.5-second pace, and Crazy defaults to 2.8 seconds. Pace can still be adjusted independently. The host’s difficulty applies to everyone in a multiplayer room and survives rematches. Crazy’s menu title uses a skull and red dripping lettering. Drag the match onto its twin or select both using touch, mouse or keyboard. The first player to 20 points wins. A 1.7-second card-matching intro leads to a simple start menu with solo play, 2–6-player rooms, pace selection and help. Skip or Escape dismisses the intro; reduced-motion visitors and room invites bypass it. The intro runs once per tab session. Returning to the menu pauses a solo match and offers Resume game; leaving an online room returns to the menu.
 
 Solo play has three AI speeds and works locally. Pause and Escape suspend the solo match. The Canvas background samples the actual SVG object outlines into floating particles and refreshes its objects on each deal. Motion can be paused and respects reduced-motion preferences. The optional best-win record stays in browser local storage.
 
-Sound effects use rounded mallet and glass tones, brushed-air card movements and a short harmonic win flourish. The speaker button toggles sound and remembers the choice on this device. Audio starts only after an interaction, fades when muted and stops in background tabs. There is no music or downloaded audio. PvP cues follow confirmed server transitions; repeated updates, player previews and restored rounds stay quiet. `sound.js` generates the effects with Web Audio and leaves gameplay usable if audio is unavailable.
+Sound effects use rounded mallet and glass tones, brushed-air card movements and a short harmonic win flourish. The speaker button toggles sound and remembers the choice on this device. Audio starts only after an interaction, fades when muted and stops in background tabs. The effects use no downloaded audio. PvP cues follow confirmed server transitions; repeated updates, player previews and restored rounds stay quiet. `sound.js` generates the effects with Web Audio and leaves gameplay usable if audio is unavailable.
+
+The separate ♫ music button loads a visible YouTube player for HOME’s “Resonance” (Electronic Gems upload) only when requested. Press Play in the player; volume defaults to 15%, and the track loops. The button closes the player and stops playback. Music pauses with solo pause, match completion and hidden tabs; game start/resume continues music that was playing. Sound-effect mute remains independent. Streaming requires YouTube access and may include platform restrictions or ads; the listening link remains available if embedding fails. No recording is bundled or rehosted.
+
+`node tests/spot-it-music.cjs` checks opt-in loading, track/loop configuration, volume, independent sound effects, pause/resume, hidden-tab behavior, mobile layout, stop/reopen and player-error fallback using a mocked YouTube player. It does not verify external streaming availability.
 
 `node tests/spot-it-sound.cjs` checks solo cues, mute persistence, keyboard controls, background suspension, mobile layout, mocked PvP transitions and audio fallback. It also renders all ten cues offline, checking output levels and decaying tails; review WAVs and a level report are saved under ignored `qa/spot-it-sound/`. These checks do not assess subjective sound quality on every speaker or device.
 
@@ -19,3 +23,15 @@ The frontend connects to `https://spot-it-pvp.josephsanjari1996.workers.dev`; im
 Run `node tests/spot-it.cjs` from the repository root for the portfolio entry and solo rules/controls. Run `node tests/spot-it-pvp.cjs` for six-player browser checks against the actual room service. Set `BASE_URL` to test the published portfolio; default checks start a temporary HTTP preview server.
 
 `node tests/spot-it-menu.cjs` checks intro completion/skipping, reduced motion, menu/keyboard navigation, pause/resume, pace, mobile layouts, and direct room invitations without production room writes.
+
+`node tests/spot-it-difficulty.cjs` checks all three modes, card sizes, matching, the Crazy treatment and mobile layouts. Set `GAME_URL` to test the hosted game. Add `GAME_DIFFICULTY=crazy` to the PvP browser command for a 20-item multiplayer run.
+
+## Room voice chat
+
+Enable voice once in a PvP room and allow microphone access, then hold **C** to talk. Release C to stop. On touchscreens hold the Talk button. Voice is opt-in; enabling it alone never transmits. Leaving, losing the connection, switching tabs or losing window focus stops transmission. Disable voice stops the microphone and playback. Player names appear beside incoming speech.
+
+Mono speech travels through the existing authenticated room WebSocket and Cloudflare room host, without STUN/TURN, external voice providers or stored recordings. The host relays bounded 80 ms, 16 kHz PCM packets to the other connected room members with an independent rate budget. Voice requires HTTPS (or localhost), a supported browser and microphone permission. Existing room privacy and two-hour expiration apply.
+
+`node tests/spot-it-voice.cjs` uses Chromium's simulated microphone to check the real capture worklet, push-to-talk, playback, focus/typing protection, permission failures and cleanup. `node --test workers/spot-it-pvp/voice.test.mjs` checks relay authentication, payload bounds and throttling using socket adapters; live browser checks cover the hosted runtime.
+
+`node tests/spot-it-voice-live.cjs` exercises bidirectional simulated-microphone audio through the deployed room runtime, no echo, cross-room isolation, release-to-stop, mobile hold, blur safety, reconnect and leaving. Override `BASE_URL` to target another compatible deployment.

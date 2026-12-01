@@ -16,13 +16,25 @@
 .score-name{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.room-strip{width:min(590px,100%);margin:0 auto 25px}.invite-row{display:flex;gap:8px;align-items:center}.room-strip input{flex:1;min-width:0;border:1px solid #7ff5de25;border-radius:6px;background:#080e1dbb;color:#a8bbc9;font:11px ui-monospace,monospace;padding:10px}.room-strip .text-button{white-space:nowrap}.room-strip p{font-size:10px;color:var(--muted);text-align:center;margin:10px 0 0}.modal .optional{color:#7d8ba5;font-size:10px}.modal label{font-size:12px;color:#a5b4cf}.modal input{display:block;width:100%;border:1px solid #7ff5de40;border-radius:7px;background:#050a17;color:var(--text);font:inherit;padding:12px;margin:8px 0 12px}.modal input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.modal .room-note{font-size:10px;margin:20px 0 0;line-height:1.7}#room-error{color:var(--bad);min-height:18px;margin:0;font-size:12px}.pvp-mode .settings{display:none}.pvp-mode #pause-button{display:none}.pvp-mode .scan-track{display:none}@media(max-width:600px){.score-name{max-width:85px}.pvp-mode .scoreboard{gap:16px}.room-strip{margin-bottom:12px}.invite-row{flex-wrap:wrap}.room-strip input{flex-basis:100%;font-size:10px}.room-strip .text-button{font-size:10px;padding:7px 10px}.playing .toolbar{gap:8px}.game-actions{gap:8px}.game-actions .text-button{padding-inline:10px;font-size:10px}}
 .room-roster{margin-top:14px;text-align:center}#room-count{font-size:10px;color:var(--muted)}#room-players{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:9px}.player-chip{border:1px solid #ffffff18;border-radius:6px;background:#0b132299;color:#b4c5de;font-family:inherit;font-size:11px;padding:7px 10px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.player-chip[aria-pressed=true]{border-color:#b798ff70;color:var(--violet)}.player-chip.self:disabled{opacity:1;color:var(--accent);border-color:#7ff5de38}.pvp-mode #result-score{white-space:pre-line;font-size:18px!important;line-height:1.7}@media(max-width:600px){.player-chip{font-size:10px;padding:6px 8px;max-width:150px}.room-strip{margin-bottom:8px}}
 #sound-toggle{display:grid;place-items:center}#sound-toggle .sound-muted{display:none}#sound-toggle[aria-pressed=false] .sound-waves{display:none}#sound-toggle[aria-pressed=false] .sound-muted{display:block}#sound-toggle[aria-pressed=true]{color:var(--accent)}
+#music-toggle[aria-expanded=true]{color:var(--accent)}
+.music-panel{align-self:flex-end;width:min(320px,100%);margin:0 0 20px;padding:12px;border:1px solid #7ff5de33;border-radius:10px;background:#0b1322}
+.music-heading,.music-volume{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px;color:#a5b4cf;margin-bottom:12px}.music-heading a{color:var(--accent)}
+#music-player-slot iframe{display:block;width:100%;height:200px;border:0}.music-volume{margin:12px 0 0}.music-volume input{width:55%;accent-color:var(--accent)}#music-status{font-size:10px;line-height:1.6;color:var(--muted);margin:9px 0 0}
+@media(max-width:600px){.top-controls{gap:9px}.music-panel{align-self:center}}
 </style>
-<link rel="stylesheet" href="menu.css?v=20261123-menu">
+<link rel="stylesheet" href="menu.css?v=20261124-levels">
+<link rel="stylesheet" href="voice.css?v=20261201">
 </head>
 <body class="menu-screen" data-screen="intro">
 <canvas id="wave-field" aria-hidden="true"></canvas>
 <div class="wrap">
-<header class="topbar"><a class="brand" href="" aria-label="Spot It home"><svg class="brand-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12" stroke="currentColor"/><circle cx="16" cy="16" r="4" fill="currentColor"/><path d="M16 0v8m0 16v8M0 16h8m16 0h8" stroke="currentColor"/></svg>spot it.</a><div class="top-controls"><button class="icon-button" id="sound-toggle" aria-label="Sound effects" aria-pressed="true" title="Sound on · mute"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 5-5 4H3v6h3l5 4Z"/><g class="sound-waves"><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></g><path class="sound-muted" d="m16 9 5 6m0-6-5 6"/></svg></button><button class="icon-button" id="motion-toggle" aria-label="Toggle background animation" aria-pressed="false" title="Background animation">◌</button><button class="icon-button" id="help-button" aria-label="How to play" title="How to play">?</button><a class="portfolio" href="https://josephsjr96.github.io/contact-card/" target="_blank" rel="noopener noreferrer" aria-label="Joseph’s portfolio">JS ↗</a></div></header>
+<header class="topbar"><a class="brand" href="" aria-label="Spot It home"><svg class="brand-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12" stroke="currentColor"/><circle cx="16" cy="16" r="4" fill="currentColor"/><path d="M16 0v8m0 16v8M0 16h8m16 0h8" stroke="currentColor"/></svg>spot it.</a><div class="top-controls"><button class="icon-button" id="sound-toggle" aria-label="Sound effects" aria-pressed="true" title="Sound on · mute"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 5-5 4H3v6h3l5 4Z"/><g class="sound-waves"><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></g><path class="sound-muted" d="m16 9 5 6m0-6-5 6"/></svg></button><button class="icon-button" id="music-toggle" aria-label="Music" aria-expanded="false" aria-controls="music-panel" title="Music · HOME — Resonance">♫</button><button class="icon-button" id="motion-toggle" aria-label="Toggle background animation" aria-pressed="false" title="Background animation">◌</button><button class="icon-button" id="help-button" aria-label="How to play" title="How to play">?</button><a class="portfolio" href="https://josephsjr96.github.io/contact-card/" target="_blank" rel="noopener noreferrer" aria-label="Joseph’s portfolio">JS ↗</a></div></header>
+<section id="music-panel" class="music-panel" aria-label="Background music" hidden>
+<div class="music-heading"><span>HOME — Resonance</span><a href="https://www.youtube.com/watch?v=8GW6sLrK40k" target="_blank" rel="noopener noreferrer">Listen ↗</a></div>
+<div id="music-player-slot"></div>
+<label class="music-volume" for="music-volume">Music volume <input id="music-volume" type="range" min="0" max="100" value="15"></label>
+<p id="music-status" role="status">Press Play in the player.</p>
+</section>
 <main>
 <section class="start-intro" id="start-intro" aria-label="Spot It introduction">
 <div class="menu-art" id="menu-art" aria-hidden="true"><div class="preview-card"><span class="preview-symbol shared" data-menu-symbol="star"></span><span class="preview-symbol" data-menu-symbol="rocket"></span><span class="preview-symbol" data-menu-symbol="gem"></span></div><div class="preview-card"><span class="preview-symbol shared" data-menu-symbol="star"></span><span class="preview-symbol" data-menu-symbol="planet"></span><span class="preview-symbol" data-menu-symbol="bolt"></span></div></div>
@@ -30,6 +42,11 @@
 </section>
 <section class="start-menu" id="start-menu" aria-labelledby="menu-title" hidden>
 <div id="menu-art-slot"></div><div class="menu-copy"><p class="menu-eyebrow">A game of quick eyes</p><h1 class="menu-title" id="menu-title">spot it.</h1><p class="menu-description">Find the one shared symbol.<br>First to 20 wins.</p>
+<fieldset class="difficulty-picker"><legend>Difficulty</legend><div class="difficulty-options">
+<label class="difficulty-option"><input type="radio" name="game-difficulty" value="easy"><span class="difficulty-name">Easy</span><span class="difficulty-detail">10 items · gentler AI</span></label>
+<label class="difficulty-option"><input type="radio" name="game-difficulty" value="normal" checked><span class="difficulty-name">Normal</span><span class="difficulty-detail">10 items · original pace</span></label>
+<label class="difficulty-option crazy-option"><input type="radio" name="game-difficulty" value="crazy"><span class="difficulty-name crazy-title"><span aria-hidden="true">💀</span> <span class="bloody-title">I’m Crazy</span></span><span class="difficulty-detail">20 items · quick AI</span></label>
+</div></fieldset>
 <div class="menu-actions"><button class="primary" id="menu-resume" hidden>Resume game</button><button class="primary" id="menu-solo">Play solo</button><button class="text-button" id="menu-pvp">Play with friends</button></div>
 <div class="menu-options"><label for="menu-pace">Pace<select id="menu-pace"><option value="6500">Relaxed</option><option value="4500" selected>Focused</option><option value="2800">Quick</option></select></label><button class="menu-help" id="menu-help">How to play ↗</button></div><p class="menu-note">Solo or 2–6 friends · Mouse, touch &amp; keyboard</p></div>
 </section>
@@ -37,7 +54,7 @@
 
 <div class="room-strip" id="room-strip" hidden><div class="invite-row"><input id="room-link" aria-label="Invite link" readonly><button class="text-button" id="copy-room">Copy link</button><button class="text-button" id="leave-room">Leave room</button></div><div class="room-roster"><span id="room-count">1 / 6 players</span><div id="room-players" aria-label="Room players"></div></div><p id="opponent-presence" role="status">Connecting…</p></div>
 <section class="play-view" aria-label="Spot It match arena">
-<div class="scoreboard"><div class="score-block"><span class="score-name" id="self-name">YOU</span><div class="score-value"><span id="p1-score">0</span><small>/20</small></div><div class="score-track"><i id="p1-bar"></i></div></div><span class="round-info" id="round-label">Round 01</span><div class="score-block opponent"><span class="score-name" id="opponent-name">AI</span><div class="score-value"><span id="ai-score">0</span><small>/20</small></div><div class="score-track"><i id="ai-bar"></i></div></div></div>
+<div class="scoreboard"><div class="score-block"><span class="score-name" id="self-name">YOU</span><div class="score-value"><span id="p1-score">0</span><small>/20</small></div><div class="score-track"><i id="p1-bar"></i></div></div><div class="round-meta"><span class="round-info" id="round-label">Round 01</span><span class="mode-badge" id="game-difficulty">Normal · 10 items</span></div><div class="score-block opponent"><span class="score-name" id="opponent-name">AI</span><div class="score-value"><span id="ai-score">0</span><small>/20</small></div><div class="score-track"><i id="ai-bar"></i></div></div></div>
 <div class="arena"><div class="cards-row"><div class="deck player"><div class="card" id="p1-card" role="group" aria-label="Your card"></div><p class="card-label">You</p></div><div class="deck table"><div class="card" id="table-card" role="group" aria-label="Shared table card"></div><p class="card-label">Match here</p></div><div class="deck ai"><div class="card" id="ai-card" role="group" aria-label="AI card"></div><p class="card-label">AI</p><span id="ai-note" hidden></span><div class="scan-track" role="progressbar" aria-label="Time until the AI finds a match" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="ai-timer-wrap"><i id="ai-timer"></i></div></div></div></div><div class="feedback"><span id="status" role="status" aria-live="polite">Press Start when you’re ready.</span></div>
 </section>
 <div class="toolbar"><div class="settings"><select id="difficulty" aria-label="Opponent pace"><option value="6500">Relaxed · 6.5s</option><option value="4500" selected>Focused · 4.5s</option><option value="2800">Quick · 2.8s</option></select><span id="best-score" hidden>—</span></div><div class="game-actions"><button class="text-button" id="menu-button">Menu</button><button class="text-button" id="pvp-button">PvP</button><button class="text-button" id="pause-button" disabled>Pause</button><button class="primary" id="start-button">Start ↗</button></div></div>
@@ -47,7 +64,7 @@
 <dialog class="modal" id="room-modal" aria-labelledby="room-title"><h2 id="room-title">Play with a friend</h2><form id="room-form"><label for="player-name">Your name</label><input id="player-name" name="playerName" maxlength="24" autocomplete="nickname" required><label for="join-link">Invite link <span class="optional">(to join a friend)</span></label><input id="join-link" name="inviteLink" type="text" inputmode="url" autocomplete="off" placeholder="Paste your friend’s invite link"><p id="room-error" role="alert"></p><div class="modal-actions"><button class="primary" id="room-submit" type="submit" value="create">Create link</button><button class="text-button" id="join-room" type="submit" value="join">Join</button><button class="text-button" id="cancel-room" type="button">Cancel</button></div></form><p class="room-note">Invite up to five friends. PvP supports 2–6 players. Test rooms expire after 2 hours. Names are visible to the other player in your room.</p></dialog>
 <dialog class="modal" id="help-modal" aria-labelledby="help-title"><h2 id="help-title">How to play</h2><p>Find the one symbol shared by your card and the table card. Drag it onto its twin, or select your symbol, then its twin. You can also use Tab and Enter.</p><p>First to 20 wins. Escape pauses solo play. For PvP, choose PvP, enter a name and create a room link, or paste a friend’s invite link and choose Join. Everyone presses Ready, then the host starts the match. The server awards each round to the first correct match it receives. The match pauses if a player disconnects.</p><button class="primary" id="close-help">Got it</button></dialog>
 <dialog class="modal" id="result-modal" aria-labelledby="result-title"><span id="result-kicker" hidden></span><h2 id="result-title">You win!</h2><p class="result-score" id="result-score"></p><p id="result-copy"></p><div class="modal-actions"><button class="primary" id="play-again">Again ↗</button><button class="text-button" id="close-result">Close</button></div></dialog>
-<script src="sound.js?v=20261123-smooth"></script>
+<script src="sound.js?v=20261125-music"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -85,20 +102,34 @@ sun:{name:'Sun',color:'#f3d28a',art:'<circle cx="24" cy="24" r="10" fill="curren
 camera:{name:'Camera',color:'#c3bbf0',art:'<path d="m16 13 3-7h10l3 7h9a4 4 0 0 1 4 4v21a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V17a4 4 0 0 1 4-4Z" fill="currentColor" fill-opacity=".18"/><circle cx="24" cy="27" r="9"/><path d="M37 19h2"/>'},
 hourglass:{name:'Hourglass',color:'#92e0d4',art:'<path d="M10 4h28M10 44h28M13 4v9c0 6 7 6 11 11-4 5-11 5-11 11v9m22-40v9c0 6-7 6-11 11 4 5 11 5 11 11v9M13 13h22M14 38l10-8 10 8Z" fill="currentColor" fill-opacity=".15"/>'},
 
+book:{name:'Book',color:'#a6c8ff',art:'<path d="M24 11C16 5 9 6 4 9v29c7-4 13-3 20 2 7-5 13-6 20-2V9c-5-3-12-4-20 2Zm0 0v29M10 15l8 2m-8 6 8 2m12-8 8-2m-8 10 8-2"/>'},
+balloon:{name:'Balloon',color:'#f4b8cb',art:'<ellipse cx="24" cy="17" rx="13" ry="15" fill="currentColor" fill-opacity=".18"/><path d="m24 32-3 5h6Zm0 5c-8 4 6 5 0 10M17 11c-2 2-3 5-2 7"/>'},
+donut:{name:'Doughnut',color:'#f2c19c',art:'<circle cx="24" cy="24" r="19" fill="currentColor" fill-opacity=".18"/><circle cx="24" cy="24" r="7"/><path d="m13 15 3 2m14-5-1 4m8 8-3 1m-3 11-2-3m-14 1 2-3m-9-7 3 1"/>'},
+paw:{name:'Paw',color:'#c6a1fa',art:'<path d="M24 24c-5 0-6 6-11 8-7 5-2 13 5 10 4-2 8-2 12 0 7 3 12-5 5-10-5-2-6-8-11-8Z" fill="currentColor" fill-opacity=".2"/><ellipse cx="9" cy="21" rx="4" ry="6" transform="rotate(-25 9 21)"/><ellipse cx="19" cy="12" rx="4" ry="6"/><ellipse cx="30" cy="12" rx="4" ry="6"/><ellipse cx="40" cy="21" rx="4" ry="6" transform="rotate(25 40 21)"/>'},
+scissors:{name:'Scissors',color:'#92e0d4',art:'<circle cx="12" cy="36" r="7"/><circle cx="36" cy="36" r="7"/><path d="m17 31 21-26M31 31 10 5m14 18 3 4"/>'},
+trophy:{name:'Trophy',color:'#f5d18e',art:'<path d="M13 5h22v12c0 15-22 15-22 0Zm0 4H5v5c0 8 6 10 11 9M35 9h8v5c0 8-6 10-11 9M24 29v10m-9 4h18m-14-4h10" fill="currentColor" fill-opacity=".12"/>'},
+cactus:{name:'Cactus',color:'#a6dfb4',art:'<path d="M19 34V10a5 5 0 0 1 10 0v24M19 26h-7a6 6 0 0 1-6-6v-6a3 3 0 0 1 6 0v5h7m10 3h7V12a3 3 0 0 1 6 0v12a5 5 0 0 1-5 5h-8M14 34h20l-3 10H17Z" fill="currentColor" fill-opacity=".14"/>'},
+snowflake:{name:'Snowflake',color:'#9ee8e7',art:'<path d="M24 3v42M6 14l36 20M6 34l36-20M18 7l6 6 6-6M18 41l6-6 6 6M7 21l8-2-2-8m28 16-8 2 2 8M7 27l8 2-2 8m28-16-8-2 2-8"/>'},
+
 };
-const SYMBOLS=Object.keys(ICONS),PER_CARD=10,WIN=20;
+const SYMBOLS=Object.keys(ICONS),WIN=20;
+const DIFFICULTIES={easy:{name:"Easy",items:10,pace:6500},normal:{name:"Normal",items:10,pace:4500},crazy:{name:"💀 I’m Crazy",items:20,pace:2800}};
+let PER_CARD=10,gameDifficulty="normal";
 const centerMark='<div class="card-center" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="4"/><path d="M20 0v11m0 18v11M0 20h11m18 0h11"/></svg></div>';
 const p1CardEl=$('p1-card'),tableEl=$('table-card'),aiCardEl=$('ai-card');
 let pvp=null;
 let p1Score=0,aiScore=0,round=0,match=null,roundActive=false,started=false,paused=false,selected=null,drag=null;
 let aiTotal=4500,remaining=4500,deadline=0,aiTimeout=null,aiInterval=null,nextTimeout=null,resumeRound=false,helpWasRunning=false;
 function icon(s){return '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[s].art+'</svg>'}
+function selectedDifficulty(){return document.querySelector('input[name="game-difficulty"]:checked')?.value||'normal'}
+function applyDifficulty(value){gameDifficulty=Object.hasOwn(DIFFICULTIES,value)?value:'normal';const spec=DIFFICULTIES[gameDifficulty];PER_CARD=spec.items;document.body.dataset.difficulty=gameDifficulty;$('game-difficulty').textContent=spec.name+' · '+PER_CARD+' items';$('game-difficulty').classList.toggle('crazy-title',gameDifficulty==='crazy')}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function generatePair(m){const rest=shuffle(SYMBOLS.filter(s=>s!==m));return [shuffle([m,...rest.slice(0,PER_CARD-1)]),shuffle([m,...rest.slice(PER_CARD-1,2*(PER_CARD-1))])]}
+function generatePair(m,count=PER_CARD){const rest=shuffle(SYMBOLS.filter(s=>s!==m));return [shuffle([m,...rest.slice(0,count-1)]),shuffle([m,...rest.slice(count-1,2*(count-1))])]}
 function renderCard(el,symbols,interactive){
  const hadFocus=el.contains(document.activeElement);el.innerHTML=centerMark;
  const offset=Math.random()*Math.PI*2;
- symbols.forEach((s,i)=>{const d=document.createElement(interactive?'button':'div');const outer=i<7,angle=offset+(outer?i/7:(i-7)/3+.12)*Math.PI*2,radius=outer?36:14;
+ symbols.forEach((s,i)=>{const d=document.createElement(interactive?'button':'div');const count=symbols.length,outerCount=count>15?12:count>10?10:7,innerCount=count-outerCount-(count>15?1:0),outer=i<outerCount,center=count>15&&i===count-1,angle=offset+(outer?i/outerCount:(i-outerCount)/innerCount+.12)*Math.PI*2,radius=center?0:outer?(count>15?38:count>10?37:36):(count>15?23:count>10?16:14);
+ if(symbols.length>10){d.style.width=(symbols.length>15?14.5:17)+'%';d.style.padding=(symbols.length>15?.7:1)+'%';}
  d.className='symbol'+(el===p1CardEl?' draggable':'');d.dataset.s=s;d.innerHTML=icon(s);d.setAttribute('aria-label',ICONS[s].name);
  d.style.left=(50+radius*Math.cos(angle))+'%';d.style.top=(50+radius*Math.sin(angle))+'%';d.style.setProperty('--rot',(Math.random()*40-20)+'deg');d.style.setProperty('--symbol-color',ICONS[s].color);d.style.animationDelay=i*30+'ms';
  if(interactive){d.type='button';d.addEventListener('click',()=>selectSymbol(el,d,s));if(el===p1CardEl){d.setAttribute('aria-pressed','false');d.addEventListener('pointerdown',e=>startDrag(e,d,s))}}
@@ -132,9 +163,9 @@ function finishRound(winner,el){roundActive=false;stopTimers();clearSelection();
 }
 function win(el){if(pvp){pvp.claim(el.dataset.s);return}if(roundActive)finishRound('you',el)}
 function aiPlay(){if(roundActive)finishRound('ai',tableEl.querySelector('[data-s="'+match+'"]'))}
-function readBest(){try{return localStorage.getItem('spot-it-best-v1')}catch{return null}}
+function readBest(){try{return localStorage.getItem('spot-it-best-v1'+(gameDifficulty==='normal'?'':'-'+gameDifficulty))}catch{return null}}
 function showResult(){started=false;paused=false;$('pause-button').disabled=true;$('start-button').textContent='Again ↗';$('round-label').textContent='Match complete';const won=p1Score>=WIN;window.SPOT_SOUND?.play(won?'win':'finish');$('result-title').textContent=won?'You win!':'AI wins.';$('result-score').textContent=p1Score+' — '+aiScore;$('result-kicker').textContent=won?'You won the match':'Match complete';$('result-copy').textContent=won?'Nice spotting.':'One more round?';
- if(won){const best=readBest();if(best===null||aiScore<Number(best)){try{localStorage.setItem('spot-it-best-v1',String(aiScore))}catch{}$('best-score').textContent='20 – '+aiScore}}$('result-modal').showModal()
+ if(won){const best=readBest();if(best===null||aiScore<Number(best)){try{localStorage.setItem('spot-it-best-v1'+(gameDifficulty==='normal'?'':'-'+gameDifficulty),String(aiScore))}catch{}$('best-score').textContent='20 – '+aiScore}}$('result-modal').showModal()
 }
 function initGame(){if(pvp){pvp.ready();return}stopTimers();p1Score=aiScore=round=0;started=true;paused=false;resumeRound=false;aiTotal=Number($('difficulty').value);updateScores();$('pause-button').disabled=false;$('pause-button').textContent='Pause';$('start-button').textContent='Restart';nextRound();window.SPOT_SOUND?.play('start')}
 function togglePause(){if(pvp||!started)return;paused=!paused;window.SPOT_SOUND?.play(paused?'pause':'resume');if(paused){resumeRound=roundActive;remaining=Math.max(0,deadline-performance.now());roundActive=false;stopTimers();if(drag?.g)cancelDrag();else drag=null;clearSelection();setStatus('Paused.');$('pause-button').textContent='Resume';$('ai-note').textContent='Taking a pause'}else{$('pause-button').textContent='Pause';if(resumeRound){roundActive=true;$('ai-note').textContent='Looking for a match…';setStatus('Find the shared symbol.');runTimer()}else nextRound()}}
@@ -145,8 +176,10 @@ $('play-again').addEventListener('click',()=>{$('result-modal').close();initGame
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&started&&document.body.dataset.screen==='game'){e.preventDefault();togglePause()}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!paused)togglePause()});
 const best=readBest();if(best!==null)$('best-score').textContent='20 – '+best;deal();
 </script>
-<script src="menu.js?v=20261123-menu"></script>
-<script src="pvp.js?v=20261123-menu"></script>
+<script src="menu.js?v=20261124-levels"></script>
+<script src="voice.js?v=20261201"></script>
+<script src="pvp.js?v=20261201-voice"></script>
+<script src="music.js?v=20261125-resonance"></script>
 <script>
 /* Floating silhouettes sampled directly from the objects on the cards. */
 (() => {

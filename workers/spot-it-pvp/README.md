@@ -2,12 +2,12 @@
 
 The game stays on GitHub Pages at `/contact-card/samples/spot-it/`. This separate Cloudflare Worker uses one SQLite Durable Object per random 96-bit room ID and hibernating WebSockets for 2–6 player synchronization.
 
-- `POST /rooms` creates a room and a private host session from `{name}`.
+- `POST /rooms` creates a room and a private host session from `{name, difficulty?}` (`easy`, `normal`, or `crazy`).
 - `POST /rooms/:room/join` reserves the next available seat from `{name}`. A seventh player receives 409; joining after the host starts is rejected.
 - `GET /rooms/:room/socket` upgrades with WebSocket protocols `spot-it` and the private session token. Tokens stay out of invite links and query strings. Only token hashes are stored on the server.
 - `GET /health` reports service readiness.
 
-Everyone chooses Ready, then the host sends Start when 2–6 players have joined. The server starts a two-second countdown, deals ten distinct objects per card with exactly one table match, validates guesses and round numbers, and awards one point per round. First to 20 wins. Everyone requests a rematch, then the host starts it. A disconnect pauses an active match; reconnecting the same private session restores its seat and score, followed by a countdown. Reconnecting in another tab replaces the older connection. Play is ordered by server receipt; this test service does not compensate for network latency.
+Everyone chooses Ready, then the host sends Start when 2–6 players have joined. The server starts a two-second countdown, deals 10 or 20 distinct objects per card based on the host’s difficulty with exactly one table match, validates guesses and round numbers, and awards one point per round. First to 20 wins. Everyone requests a rematch, then the host starts it. A disconnect pauses an active match; reconnecting the same private session restores its seat and score, followed by a countdown. Reconnecting in another tab replaces the older connection. Play is ordered by server receipt; this test service does not compensate for network latency.
 
 Rooms, player names and session hashes expire two hours after creation. Private sessions are stored in each player’s browser local storage for reconnection. Anyone with the invite link may take one of the six available seats; there is no account or password. Names are rendered as text. Request/message lengths, message rate, room capacity and origins are checked. Only the portfolio origin and local HTTP previews are accepted.
 
@@ -22,3 +22,5 @@ node tests/spot-it-pvp.cjs
 ```
 
 The PvP browser check connects six independent browser contexts to the actual Cloudflare runtime. It covers creating/joining a room, clipboard copying, pasting invite links, link validation, the six-player roster, host-controlled start, escaped names, private session authentication, capacity, simultaneous six-player and stale guesses, refresh/reconnect, mobile layout, a complete 20-point match, rematch, leaving, and returning to solo play. Set `BASE_URL=https://josephsjr96.github.io/contact-card/` to check the published frontend.
+
+Room voice uses authenticated binary frames on the existing WebSocket: 1,280 signed 16-bit mono samples at 16 kHz (80 ms / 2,560 bytes). The server prepends the authenticated sender seat byte and relays to current room peers without echo or storage. A separate 16-packet/second budget prevents voice from consuming gameplay rate limits. Invalid frame sizes and expired/replaced sessions are rejected.

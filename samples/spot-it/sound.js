@@ -85,6 +85,7 @@
   finish(t){mallet(t,392,.10,.5,-.15);mallet(t+.12,523.25,.075,.65,.15)}
  };
  function play(name){
+  window.dispatchEvent(new CustomEvent('spotit:cue',{detail:name}));
   if(!enabled||!unlocked||!context||document.hidden||!cues[name])return;
   const now=context.currentTime;
   if(now-(last.get(name)??-Infinity)<(name==='select'?.045:.09))return;

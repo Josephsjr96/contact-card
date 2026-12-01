@@ -1,5 +1,5 @@
 import {DurableObject} from 'cloudflare:workers';
-import {newRoom,startMatch,claim,deal,cardForTable,MAX_PLAYERS} from './rules.mjs';
+import {newRoom,startMatch,claim,deal,cardForTable,MAX_PLAYERS,DIFFICULTIES} from './rules.mjs';
 const ROOM_PATTERN=/^[a-f0-9]{24}$/;
 function allowed(origin){if(origin==='https://josephsjr96.github.io')return true;try{const u=new URL(origin);return u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)}catch{return false}}
 function json(data,status=200,origin=''){return Response.json(data,{status,headers:{'Access-Control-Allow-Origin':allowed(origin)?origin:'https://josephsjr96.github.io','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Cache-Control':'no-store','Vary':'Origin'}})}
@@ -19,8 +19,9 @@ export default {
   if(request.method==='OPTIONS')return json({},200,origin);
   try{
    if(url.pathname==='/rooms'&&request.method==='POST'){
-    const name=nameOf((await body(request)).name);if(!name)return json({error:'Enter your name (up to 24 characters).'},400,origin);
-    const room=crypto.randomUUID().replace(/-/g,'').slice(0,24),result=await env.ROOMS.getByName(room).create(name);
+    const input=await body(request),name=nameOf(input.name);if(!name)return json({error:'Enter your name (up to 24 characters).'},400,origin);
+    if(input.difficulty!==undefined&&!Object.hasOwn(DIFFICULTIES,input.difficulty))return json({error:'Choose a valid difficulty.'},400,origin);
+    const room=crypto.randomUUID().replace(/-/g,'').slice(0,24),result=await env.ROOMS.getByName(room).create(name,input.difficulty);
     return json({...result.data,room},result.status,origin);
    }
    const route=url.pathname.match(/^\/rooms\/([a-f0-9]{24})\/(join|socket)$/);
@@ -41,10 +42,10 @@ export class SpotRoom extends DurableObject {
  save(state){this.ctx.storage.sql.exec('INSERT INTO room(id,data) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',JSON.stringify(state))}
  valid(state){return state&&state.expiresAt>Date.now()}
  async schedule(state){const next=['countdown','reveal'].includes(state.phase)?state.nextAt:state.expiresAt;await this.ctx.storage.setAlarm(Math.min(next,state.expiresAt))}
- async create(name){
+ async create(name,difficulty){
   const token=crypto.randomUUID()+crypto.randomUUID(),tokenHash=await hash(token);
   if(this.load())return {status:409,data:{error:'Room already exists.'}};
-  const state=newRoom(name,tokenHash);this.save(state);await this.schedule(state);
+  const state=newRoom(name,tokenHash,Date.now(),difficulty);this.save(state);await this.schedule(state);
   return {status:201,data:{token,seat:0,expiresAt:state.expiresAt}};
  }
  async join(name){
@@ -56,7 +57,7 @@ export class SpotRoom extends DurableObject {
   return {status:200,data:{token,seat,expiresAt:state.expiresAt}};
  }
  online(state,seat){const id=state.players[seat]?.connectionId;return !!id&&this.ctx.getWebSockets().some(ws=>{const a=ws.deserializeAttachment();return ws.readyState===1&&a?.seat===seat&&a.connectionId===id})}
- view(state,seat){return {type:'state',you:seat,host:0,maxPlayers:MAX_PLAYERS,phase:state.phase,round:state.round,game:state.game,nextAt:state.nextAt,serverNow:Date.now(),expiresAt:state.expiresAt,players:state.players.map((p,i)=>p?{name:p.name,score:p.score,ready:p.ready,online:this.online(state,i)}:null),table:state.table,card:state.cards[seat],opponent:state.cards[seat===0?1:0],cards:state.cards.slice(0,state.players.length),lastPoint:state.lastPoint}}
+ view(state,seat){return {type:'state',you:seat,host:0,maxPlayers:MAX_PLAYERS,difficulty:state.difficulty||'normal',items:state.table.length,phase:state.phase,round:state.round,game:state.game,nextAt:state.nextAt,serverNow:Date.now(),expiresAt:state.expiresAt,players:state.players.map((p,i)=>p?{name:p.name,score:p.score,ready:p.ready,online:this.online(state,i)}:null),table:state.table,card:state.cards[seat],opponent:state.cards[seat===0?1:0],cards:state.cards.slice(0,state.players.length),lastPoint:state.lastPoint}}
  broadcast(state=this.load()){if(!this.valid(state))return;for(const ws of this.ctx.getWebSockets()){const a=ws.deserializeAttachment();if(a&&ws.readyState===1&&state.players[a.seat]?.connectionId===a.connectionId){try{ws.send(JSON.stringify(this.view(state,a.seat)))}catch{}}}}
  async fetch(request){
   if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return json({error:'WebSocket required.'},426);
@@ -74,10 +75,18 @@ export class SpotRoom extends DurableObject {
   return new Response(null,{status:101,webSocket:client,headers:{'Sec-WebSocket-Protocol':'spot-it'}});
  }
  async webSocketMessage(ws,message){
-  if(typeof message!=='string'||message.length>512){ws.close(1009,'Message too large');return}
+  if((typeof message!=='string'&&!(message instanceof ArrayBuffer))||(typeof message==='string'?message.length>512:message.byteLength!==2560)){ws.close(1009,'Message too large');return}
   const a=ws.deserializeAttachment(),state=this.load();if(!this.valid(state)){ws.close(4004,'Room expired');return}
   if(!a||state.players[a.seat]?.connectionId!==a.connectionId){ws.close(4001,'Session replaced');return}
-  const now=Date.now();if(now-a.windowStart>1000){a.windowStart=now;a.count=0}if(++a.count>12){ws.serializeAttachment(a);return}ws.serializeAttachment(a);
+  const now=Date.now();
+  // Speech uses a separate budget, so it cannot consume gameplay's message allowance.
+  if(message instanceof ArrayBuffer){
+   if(now-(a.voiceWindow||0)>=1000){a.voiceWindow=now;a.voiceCount=0}
+   if((a.voiceCount=(a.voiceCount||0)+1)>16){ws.serializeAttachment(a);return}
+   ws.serializeAttachment(a);const packet=new Uint8Array(2561);packet[0]=a.seat;packet.set(new Uint8Array(message),1);
+   for(const peer of this.ctx.getWebSockets()){const other=peer.deserializeAttachment();if(peer!==ws&&peer.readyState===1&&other&&state.players[other.seat]?.connectionId===other.connectionId){try{peer.send(packet.buffer)}catch{}}}return;
+  }
+  if(now-a.windowStart>1000){a.windowStart=now;a.count=0}if(++a.count>12){ws.serializeAttachment(a);return}ws.serializeAttachment(a);
   let data;try{data=JSON.parse(message)}catch{ws.send(JSON.stringify({type:'error',message:'Invalid message.'}));return}
   if(!data||typeof data!=='object')return;
   if(data.type==='sync'){ws.send(JSON.stringify(this.view(state,a.seat)));return}
