@@ -35,3 +35,5 @@ Mono speech travels through the existing authenticated room WebSocket and Cloudf
 `node tests/spot-it-voice.cjs` uses Chromium's simulated microphone to check the real capture worklet, push-to-talk, playback, focus/typing protection, permission failures and cleanup. `node --test workers/spot-it-pvp/voice.test.mjs` checks relay authentication, payload bounds and throttling using socket adapters; live browser checks cover the hosted runtime.
 
 `node tests/spot-it-voice-live.cjs` exercises bidirectional simulated-microphone audio through the deployed room runtime, no echo, cross-room isolation, release-to-stop, mobile hold, blur safety, reconnect and leaving. Override `BASE_URL` to target another compatible deployment.
+
+The main menu includes a Hall of Shame card featuring Alison’s “Cheater of the Month” roast scoreboard. Selecting the poster opens the full-size image. Its statistics are explicitly fictional and do not represent anti-cheat findings. The card stays in the menu while a match is running.

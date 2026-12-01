@@ -10,17 +10,18 @@ const subdomain=process.env.CLOUDFLARE_WORKERS_SUBDOMAIN||'josephsanjari1996';
 const origin=`https://${frontendName}.${subdomain}.workers.dev`;
 const api=`https://${backendName}.${subdomain}.workers.dev`;
 const manifest={},assets=[];
-for(const name of ['index.html','menu.css','menu.js','sound.js','pvp.js','music.js','voice.js','voice.css','voice-worklet.js']){
- let text=await readFile(resolve(root,'samples/spot-it',name),'utf8');
+for(const name of ['index.html','menu.css','menu.js','sound.js','pvp.js','music.js','voice.js','voice.css','voice-worklet.js','media/cheater-of-the-month.png']){
+ const raw=await readFile(resolve(root,'samples/spot-it',name));
+ let text=name.endsWith('.png')?null:raw.toString('utf8');
  if(name==='pvp.js'){
   if(!text.includes("const API='https://spot-it-pvp.josephsanjari1996.workers.dev'"))throw Error('The game API configuration changed; review the test build.');
   text=text.replace('https://spot-it-pvp.josephsanjari1996.workers.dev',api);
  }
- const bytes=Buffer.from(text),content=bytes.toString('base64');
+ const bytes=text===null?raw:Buffer.from(text),content=bytes.toString('base64');
  const extension=name.split('.').at(-1),hash=createHash('sha256').update(content+extension).digest('hex').slice(0,32);
- const path='/samples/spot-it/'+name,type=extension==='html'?'text/html; charset=utf-8':extension==='css'?'text/css; charset=utf-8':'text/javascript; charset=utf-8';
+ const path='/samples/spot-it/'+name,type=extension==='html'?'text/html; charset=utf-8':extension==='css'?'text/css; charset=utf-8':extension==='png'?'image/png':'text/javascript; charset=utf-8';
  manifest[path]={hash,size:bytes.length};assets.push({path,hash,type,content});
- await mkdir(resolve(output,'public/samples/spot-it'),{recursive:true});
+ await mkdir(resolve(output,'public/samples/spot-it',name,'..'),{recursive:true});
  await writeFile(resolve(output,'public/samples/spot-it',name),bytes);
 }
 let worker=await readFile(resolve(root,'workers/spot-it-pvp/worker.mjs'),'utf8');
