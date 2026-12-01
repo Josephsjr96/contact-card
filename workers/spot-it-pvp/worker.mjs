@@ -1,5 +1,5 @@
 import {DurableObject} from 'cloudflare:workers';
-import {newRoom,startMatch,claim,deal,cardForTable,MAX_PLAYERS,DIFFICULTIES,FAIR_PLAY,beginRound,inspectClaim,flagForReview,resumeReview} from './rules.mjs';
+import {newRoom,startMatch,claim,deal,cardForTable,MAX_PLAYERS,DIFFICULTIES,FAIR_PLAY,beginRound,inspectClaim,inspectTraffic,resumeReview} from './rules.mjs';
 const ROOM_PATTERN=/^[a-f0-9]{24}$/;
 function allowed(origin){if(origin==='https://josephsjr96.github.io')return true;try{const u=new URL(origin);return u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)}catch{return false}}
 function json(data,status=200,origin=''){return Response.json(data,{status,headers:{'Access-Control-Allow-Origin':allowed(origin)?origin:'https://josephsjr96.github.io','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Cache-Control':'no-store','Vary':'Origin'}})}
@@ -50,6 +50,12 @@ export class SpotRoom extends DurableObject {
   this.audit(state,alert.seat,'review',alert);this.save(state);await this.schedule(state);this.broadcast();
   console.log(JSON.stringify({event:'fair_play_review',object:this.ctx.id?.toString(),seat:alert.seat,name:alert.name,code:alert.code,game:state.game,round:state.round}));
  }
+ async releaseLegacyReview(state){
+  const alert=state.monitorAlert;
+  if(state.phase!=='review'||!alert||!(alert.code==='rapid_answers'||(alert.code==='request_flood'&&!(alert.evidence?.bursts>=FAIR_PLAY.floodBursts))))return;
+  this.audit(state,alert.seat,'policy_resume',{alertId:alert.id,reason:'Speed-only and single-burst reviews are no longer enforced.'});
+  resumeReview(state);this.save(state);await this.schedule(state);this.broadcast();
+ }
  async retainAudit(){
   this.ctx.storage.sql.exec('DELETE FROM monitor_events WHERE retain_until<=?',Date.now());
   const next=this.ctx.storage.sql.exec('SELECT min(retain_until) AS next FROM monitor_events').toArray()[0]?.next;
@@ -82,6 +88,7 @@ export class SpotRoom extends DurableObject {
   if(protocols[0]!=='spot-it'||!token||token.length>100)return json({error:'Join this room first.'},401);
   const tokenHash=await hash(token),state=this.load();if(!this.valid(state))return json({error:'Room expired.'},404);
   const seat=state.players.findIndex(p=>p&&equal(p.tokenHash,tokenHash));if(seat<0)return json({error:'Invalid player session.'},401);
+  if(state.phase==='review')await this.releaseLegacyReview(state);
   const connectionId=crypto.randomUUID(),pair=new WebSocketPair(),[client,server]=Object.values(pair);
   const old=this.ctx.getWebSockets().filter(ws=>ws.deserializeAttachment()?.seat===seat);
   this.ctx.acceptWebSocket(server);server.serializeAttachment({seat,connectionId,lastAttempt:0,windowStart:0,count:0});
@@ -95,6 +102,7 @@ export class SpotRoom extends DurableObject {
   if((typeof message!=='string'&&!(message instanceof ArrayBuffer))||(typeof message==='string'?message.length>512:message.byteLength!==2560)){ws.close(1009,'Message too large');return}
   const a=ws.deserializeAttachment(),state=this.load();if(!this.valid(state)){ws.close(4004,'Room expired');return}
   if(!a||state.players[a.seat]?.connectionId!==a.connectionId){ws.close(4001,'Session replaced');return}
+  if(state.phase==='review')await this.releaseLegacyReview(state);
   const now=Date.now();
   // Speech uses a separate budget, so it cannot consume gameplay's message allowance.
   if(message instanceof ArrayBuffer){
@@ -103,7 +111,7 @@ export class SpotRoom extends DurableObject {
    ws.serializeAttachment(a);const packet=new Uint8Array(2561);packet[0]=a.seat;packet.set(new Uint8Array(message),1);
    for(const peer of this.ctx.getWebSockets()){const other=peer.deserializeAttachment();if(peer!==ws&&peer.readyState===1&&other&&state.players[other.seat]?.connectionId===other.connectionId){try{peer.send(packet.buffer)}catch{}}}return;
   }
-  if(now-a.windowStart>1000){a.windowStart=now;a.count=0}if(++a.count>12){ws.serializeAttachment(a);if(a.count===FAIR_PLAY.floodPerSecond){const alert=flagForReview(state,a.seat,'request_flood',`${FAIR_PLAY.floodPerSecond} control messages arrived from this player within one second.`,{messages:a.count,windowMs:1000},now);if(alert)await this.review(state,alert)}return}ws.serializeAttachment(a);
+  if(now-a.windowStart>1000){a.windowStart=now;a.count=0}if(++a.count>12){ws.serializeAttachment(a);if(a.count===FAIR_PLAY.floodPerSecond){const traffic=inspectTraffic(state,a.seat,a.count,now);if(traffic.record){this.audit(state,a.seat,'traffic_burst',traffic.evidence,now);if(traffic.alert)await this.review(state,traffic.alert);else this.save(state)}}return}ws.serializeAttachment(a);
   let data;try{data=JSON.parse(message)}catch{ws.send(JSON.stringify({type:'error',message:'Invalid message.'}));return}
   if(!data||typeof data!=='object')return;
   if(data.type==='sync'){ws.send(JSON.stringify(this.view(state,a.seat)));return}
@@ -125,9 +133,9 @@ export class SpotRoom extends DurableObject {
    if(state.phase==='review'){ws.send(JSON.stringify(this.view(state,a.seat)));return}
    const check=inspectClaim(state,a.seat,data.symbol,data.round,now);
    this.audit(state,a.seat,'claim',{submittedRound:Number.isSafeInteger(data.round)?data.round:null,correct:check.correct,reactionMs:check.reactionMs,timingEligible:!!state.timingEligible},now);
-   if(check.alert){await this.review(state,check.alert);return}
+   if(check.timingPattern)this.audit(state,a.seat,'timing_pattern',check.timingPattern,now);
    const result=claim(state,a.seat,data.symbol,data.round,now);
-   if(result.error){ws.send(JSON.stringify(this.view(state,a.seat)));ws.send(JSON.stringify({type:'error',message:result.error}));return}
+   if(result.error){this.save(state);ws.send(JSON.stringify(this.view(state,a.seat)));ws.send(JSON.stringify({type:'error',message:result.error}));return}
    this.save(state);await this.schedule(state);this.broadcast();
   }
  }
