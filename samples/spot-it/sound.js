@@ -73,6 +73,7 @@
   deal(t){brush(t,.085,.16,2400);brush(t+.045,.035,.13,1400)},
   start(t){brush(t,.045,.18);mallet(t,523.25,.12,.34,-.18);mallet(t+.09,783.99,.10,.42,.18)},
   match(t){mallet(t,783.99,.17,.38,-.16);mallet(t+.065,1174.66,.115,.46,.16);brush(t,.025,.07,3100)},
+  alarm(t){[0,.18,.36].forEach((delay,i)=>{mallet(t+delay,i%2?440:293.66,.15,.25);brush(t+delay,.025,.08,850)})},
   wrong(t){mallet(t,196,.13,.16);brush(t,.035,.065,650)},
   opponent(t){mallet(t,392,.12,.28,.1);mallet(t+.075,329.63,.075,.31,-.1)},
   pause(t){mallet(t,440,.075,.19);mallet(t+.045,329.63,.045,.22)},

@@ -72,7 +72,7 @@ let server,browser;
  // Render actual Web Audio output offline; inspect amplitude and decaying tails.
  const source=fs.readFileSync(path.join(root,'samples/spot-it/sound.js'),'utf8'),report=[];
  const render=await browser.newPage();
- for(const cue of ['select','deal','start','match','wrong','opponent','pause','resume','win','finish']){
+ for(const cue of ['select','deal','start','match','wrong','opponent','pause','resume','win','finish','alarm']){
   await render.goto(url);
   const result=await render.evaluate(async({source,cue})=>{
    document.querySelector('script[src^="sound.js"]')?.remove();
@@ -94,5 +94,5 @@ let server,browser;
  fs.writeFileSync(path.join(out,'levels.json'),JSON.stringify(report,null,2));
  // Missing audio support must leave gameplay functional.
  const silent=await browser.newPage();await silent.addInitScript(()=>{window.AudioContext=window.webkitAudioContext=undefined});await silent.goto(url);await silent.locator('#menu-solo').click();assert.equal(await silent.evaluate(()=>roundActive),true);assert.ok(await silent.locator('#sound-toggle').isDisabled());
- console.log('PASS: gesture-only audio, solo cues, persisted mute, keyboard unmute, mobile layout, PvP transition deduplication, ten rendered cues without clipping or abrupt tails, and no-audio fallback. Room traffic mocked.');
+ console.log('PASS: gesture-only audio, solo cues, persisted mute, keyboard unmute, mobile layout, PvP transition deduplication, eleven rendered cues without clipping or abrupt tails, and no-audio fallback. Room traffic mocked.');
 })().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();if(server)await new Promise(resolve=>server.close(resolve))});

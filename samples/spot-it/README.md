@@ -37,3 +37,15 @@ Mono speech travels through the existing authenticated room WebSocket and Cloudf
 `node tests/spot-it-voice-live.cjs` exercises bidirectional simulated-microphone audio through the deployed room runtime, no echo, cross-room isolation, release-to-stop, mobile hold, blur safety, reconnect and leaving. Override `BASE_URL` to target another compatible deployment.
 
 The main menu includes a Hall of Shame card featuring Alison’s “Cheater of the Month” roast scoreboard. Selecting the poster opens the full-size image. Its statistics are explicitly fictional and do not represent anti-cheat findings. The card stays in the menu while a match is running.
+
+## Fair play review
+
+Online rooms use server-side activity monitoring. Four consecutive correct answers received within 120 ms of independently opened rounds, or 40 control messages from one authenticated player within one second, stop the room for review. These are conservative, unvalidated heuristics; skilled players can be flagged and delayed automation can evade them. They do not detect installed extensions, external software, screen readers or screen capture. Voice frames have a separate rate budget.
+
+Every client receives a named warning and one alarm cue (subject to sound mute and browser audio permission). The triggering answer does not score. Scoring stays frozen through reconnects until the host reviews and resumes with all players connected. Names come from the server-authenticated session and render as text. Alerts are precautions, not cheating verdicts. Normal wrong guesses, a single fast answer, opening a second tab or losing focus are not cheating triggers.
+
+Cards are withheld during waiting and countdown; new boards are generated at the start of later rounds. Reconnect/resume rounds with previously visible cards are excluded from timing checks. Only the server timestamps rounds and claims.
+
+The SQLite `monitor_events` table retains the latest 1,000 claim/review/host-resume records per room, including player name, seat, server timing and reason. Records survive the two-hour room expiry and are deleted seven days after it, via the existing Durable Object alarm. Tokens and audio are excluded. This creates evidence for future investigations; it does not recover old matches.
+
+`node --test workers/spot-it-pvp/monitor.test.mjs` verifies timing behavior, flooding, score freeze, host-only recovery, state persistence and SQLite retention with host adapters. `node tests/spot-it-monitor.cjs` runs the local frontend against the isolated Cloudflare backend, deliberately triggers a request burst and verifies both players' warnings, audio cue deduplication, escaped names, reconnect persistence and host resume. Set `BASE_URL` and `PVP_API_URL` to target the published game. The six-player regression uses human-scale delays for ordinary play.

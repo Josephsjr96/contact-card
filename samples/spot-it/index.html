@@ -24,6 +24,7 @@
 </style>
 <link rel="stylesheet" href="menu.css?v=20261201-roast">
 <link rel="stylesheet" href="voice.css?v=20261201">
+<link rel="stylesheet" href="monitor.css?v=20261202">
 </head>
 <body class="menu-screen" data-screen="intro">
 <canvas id="wave-field" aria-hidden="true"></canvas>
@@ -66,10 +67,10 @@
 </div>
 </main><footer class="footer">20 matches to win.</footer>
 </div>
-<dialog class="modal" id="room-modal" aria-labelledby="room-title"><h2 id="room-title">Play with a friend</h2><form id="room-form"><label for="player-name">Your name</label><input id="player-name" name="playerName" maxlength="24" autocomplete="nickname" required><label for="join-link">Invite link <span class="optional">(to join a friend)</span></label><input id="join-link" name="inviteLink" type="text" inputmode="url" autocomplete="off" placeholder="Paste your friend’s invite link"><p id="room-error" role="alert"></p><div class="modal-actions"><button class="primary" id="room-submit" type="submit" value="create">Create link</button><button class="text-button" id="join-room" type="submit" value="join">Join</button><button class="text-button" id="cancel-room" type="button">Cancel</button></div></form><p class="room-note">Invite up to five friends. PvP supports 2–6 players. Test rooms expire after 2 hours. Names are visible to the other player in your room.</p></dialog>
-<dialog class="modal" id="help-modal" aria-labelledby="help-title"><h2 id="help-title">How to play</h2><p>Find the one symbol shared by your card and the table card. Drag it onto its twin, or select your symbol, then its twin. You can also use Tab and Enter.</p><p>First to 20 wins. Escape pauses solo play. For PvP, choose PvP, enter a name and create a room link, or paste a friend’s invite link and choose Join. Everyone presses Ready, then the host starts the match. The server awards each round to the first correct match it receives. The match pauses if a player disconnects.</p><button class="primary" id="close-help">Got it</button></dialog>
+<dialog class="modal" id="room-modal" aria-labelledby="room-title"><h2 id="room-title">Play with a friend</h2><form id="room-form"><label for="player-name">Your name</label><input id="player-name" name="playerName" maxlength="24" autocomplete="nickname" required><label for="join-link">Invite link <span class="optional">(to join a friend)</span></label><input id="join-link" name="inviteLink" type="text" inputmode="url" autocomplete="off" placeholder="Paste your friend’s invite link"><p id="room-error" role="alert"></p><div class="modal-actions"><button class="primary" id="room-submit" type="submit" value="create">Create link</button><button class="text-button" id="join-room" type="submit" value="join">Join</button><button class="text-button" id="cancel-room" type="button">Cancel</button></div></form><p class="room-note">Invite up to five friends. PvP supports 2–6 players. Test rooms expire after 2 hours. Names are visible to everyone in your room. Fair play checks can stop matches for review; player names and activity timings are retained for seven days after room expiry.</p></dialog>
+<dialog class="modal" id="help-modal" aria-labelledby="help-title"><h2 id="help-title">How to play</h2><p>Find the one symbol shared by your card and the table card. Drag it onto its twin, or select your symbol, then its twin. You can also use Tab and Enter.</p><p>First to 20 wins. Escape pauses solo play. For PvP, choose PvP, enter a name and create a room link, or paste a friend’s invite link and choose Join. Everyone presses Ready, then the host starts the match. The server awards each round to the first correct match it receives. The match pauses if a player disconnects.</p><p>Online fair play checks watch repeated rapid answers and abnormal requests. An alert stops scoring and names the session involved; the host reviews and resumes. These checks cannot inspect other apps, extensions or screen capture, and a flag is not proof of cheating.</p><button class="primary" id="close-help">Got it</button></dialog>
 <dialog class="modal" id="result-modal" aria-labelledby="result-title"><span id="result-kicker" hidden></span><h2 id="result-title">You win!</h2><p class="result-score" id="result-score"></p><p id="result-copy"></p><div class="modal-actions"><button class="primary" id="play-again">Again ↗</button><button class="text-button" id="close-result">Close</button></div></dialog>
-<script src="sound.js?v=20261125-music"></script>
+<script src="sound.js?v=20261202-alarm"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -183,7 +184,8 @@ const best=readBest();if(best!==null)$('best-score').textContent='20 – '+best;
 </script>
 <script src="menu.js?v=20261124-levels"></script>
 <script src="voice.js?v=20261201"></script>
-<script src="pvp.js?v=20261201-voice"></script>
+<script src="monitor.js?v=20261202"></script>
+<script src="pvp.js?v=20261202-monitor"></script>
 <script src="music.js?v=20261125-resonance"></script>
 <script>
 /* Floating silhouettes sampled directly from the objects on the cards. */

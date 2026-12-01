@@ -1,5 +1,5 @@
 import {DurableObject} from 'cloudflare:workers';
-import {newRoom,startMatch,claim,deal,cardForTable,MAX_PLAYERS,DIFFICULTIES} from './rules.mjs';
+import {newRoom,startMatch,claim,deal,cardForTable,MAX_PLAYERS,DIFFICULTIES,FAIR_PLAY,beginRound,inspectClaim,flagForReview,resumeReview} from './rules.mjs';
 const ROOM_PATTERN=/^[a-f0-9]{24}$/;
 function allowed(origin){if(origin==='https://josephsjr96.github.io')return true;try{const u=new URL(origin);return u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)}catch{return false}}
 function json(data,status=200,origin=''){return Response.json(data,{status,headers:{'Access-Control-Allow-Origin':allowed(origin)?origin:'https://josephsjr96.github.io','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Cache-Control':'no-store','Vary':'Origin'}})}
@@ -37,11 +37,24 @@ export default {
  }
 };
 export class SpotRoom extends DurableObject {
- constructor(ctx,env){super(ctx,env);ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL)')}
+ constructor(ctx,env){super(ctx,env);ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL); CREATE TABLE IF NOT EXISTS monitor_events (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, retain_until INTEGER NOT NULL, game INTEGER, round INTEGER, seat INTEGER, name TEXT, event TEXT, details TEXT)')}
  load(){const row=this.ctx.storage.sql.exec('SELECT data FROM room WHERE id=1').toArray()[0];if(!row)return null;const state=JSON.parse(row.data);state.players=state.players.filter(Boolean);while(state.cards.length<MAX_PLAYERS)state.cards.push(cardForTable(state));return state}
  save(state){this.ctx.storage.sql.exec('INSERT INTO room(id,data) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',JSON.stringify(state))}
  valid(state){return state&&state.expiresAt>Date.now()}
  async schedule(state){const next=['countdown','reveal'].includes(state.phase)?state.nextAt:state.expiresAt;await this.ctx.storage.setAlarm(Math.min(next,state.expiresAt))}
+ audit(state,seat,event,details,now=Date.now()){
+  this.ctx.storage.sql.exec('INSERT INTO monitor_events(at,retain_until,game,round,seat,name,event,details) VALUES(?,?,?,?,?,?,?,?)',now,state.expiresAt+FAIR_PLAY.auditDays*86400000,state.game,state.round,seat,state.players[seat]?.name||'',event,JSON.stringify(details));
+  this.ctx.storage.sql.exec('DELETE FROM monitor_events WHERE id <= (SELECT coalesce(max(id),0)-? FROM monitor_events)',FAIR_PLAY.maxAuditRows);
+ }
+ async review(state,alert){
+  this.audit(state,alert.seat,'review',alert);this.save(state);await this.schedule(state);this.broadcast();
+  console.log(JSON.stringify({event:'fair_play_review',object:this.ctx.id?.toString(),seat:alert.seat,name:alert.name,code:alert.code,game:state.game,round:state.round}));
+ }
+ async retainAudit(){
+  this.ctx.storage.sql.exec('DELETE FROM monitor_events WHERE retain_until<=?',Date.now());
+  const next=this.ctx.storage.sql.exec('SELECT min(retain_until) AS next FROM monitor_events').toArray()[0]?.next;
+  if(next)await this.ctx.storage.setAlarm(next);else await this.ctx.storage.deleteAlarm();
+ }
  async create(name,difficulty){
   const token=crypto.randomUUID()+crypto.randomUUID(),tokenHash=await hash(token);
   if(this.load())return {status:409,data:{error:'Room already exists.'}};
@@ -57,7 +70,11 @@ export class SpotRoom extends DurableObject {
   return {status:200,data:{token,seat,expiresAt:state.expiresAt}};
  }
  online(state,seat){const id=state.players[seat]?.connectionId;return !!id&&this.ctx.getWebSockets().some(ws=>{const a=ws.deserializeAttachment();return ws.readyState===1&&a?.seat===seat&&a.connectionId===id})}
- view(state,seat){return {type:'state',you:seat,host:0,maxPlayers:MAX_PLAYERS,difficulty:state.difficulty||'normal',items:state.table.length,phase:state.phase,round:state.round,game:state.game,nextAt:state.nextAt,serverNow:Date.now(),expiresAt:state.expiresAt,players:state.players.map((p,i)=>p?{name:p.name,score:p.score,ready:p.ready,online:this.online(state,i)}:null),table:state.table,card:state.cards[seat],opponent:state.cards[seat===0?1:0],cards:state.cards.slice(0,state.players.length),lastPoint:state.lastPoint}}
+ view(state,seat){
+  // Upcoming boards are withheld until the server actually opens the round.
+  const visible=!['waiting','countdown'].includes(state.phase),cards=visible?state.cards.slice(0,state.players.length):state.players.map(()=>[]);
+  return {type:'state',you:seat,host:0,maxPlayers:MAX_PLAYERS,difficulty:state.difficulty||'normal',items:state.table.length,phase:state.phase,round:state.round,game:state.game,nextAt:state.nextAt,serverNow:Date.now(),expiresAt:state.expiresAt,monitoring:{enabled:true,alert:state.monitorAlert||null},players:state.players.map((p,i)=>p?{name:p.name,score:p.score,ready:p.ready,online:this.online(state,i)}:null),table:visible?state.table:[],card:cards[seat],opponent:cards[seat===0?1:0]||[],cards,lastPoint:visible?state.lastPoint:null};
+ }
  broadcast(state=this.load()){if(!this.valid(state))return;for(const ws of this.ctx.getWebSockets()){const a=ws.deserializeAttachment();if(a&&ws.readyState===1&&state.players[a.seat]?.connectionId===a.connectionId){try{ws.send(JSON.stringify(this.view(state,a.seat)))}catch{}}}}
  async fetch(request){
   if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return json({error:'WebSocket required.'},426);
@@ -69,7 +86,7 @@ export class SpotRoom extends DurableObject {
   const old=this.ctx.getWebSockets().filter(ws=>ws.deserializeAttachment()?.seat===seat);
   this.ctx.acceptWebSocket(server);server.serializeAttachment({seat,connectionId,lastAttempt:0,windowStart:0,count:0});
   state.players[seat].connectionId=connectionId;
-  if(state.phase==='paused'&&state.players.every((p,i)=>this.online(state,i))){if(state.needsNextRound){state.round++;deal(state)}state.needsNextRound=false;state.phase='countdown';state.nextAt=Date.now()+2000}
+  if(state.phase==='paused'&&state.players.every((p,i)=>this.online(state,i))){if(state.needsNextRound){state.round++;deal(state)}state.needsNextRound=false;state.skipTimingOnce=true;state.phase='countdown';state.nextAt=Date.now()+2000}
   this.save(state);for(const ws of old){try{ws.close(4001,'Connected in another tab')}catch{}}
   await this.schedule(state);this.broadcast();
   return new Response(null,{status:101,webSocket:client,headers:{'Sec-WebSocket-Protocol':'spot-it'}});
@@ -86,10 +103,14 @@ export class SpotRoom extends DurableObject {
    ws.serializeAttachment(a);const packet=new Uint8Array(2561);packet[0]=a.seat;packet.set(new Uint8Array(message),1);
    for(const peer of this.ctx.getWebSockets()){const other=peer.deserializeAttachment();if(peer!==ws&&peer.readyState===1&&other&&state.players[other.seat]?.connectionId===other.connectionId){try{peer.send(packet.buffer)}catch{}}}return;
   }
-  if(now-a.windowStart>1000){a.windowStart=now;a.count=0}if(++a.count>12){ws.serializeAttachment(a);return}ws.serializeAttachment(a);
+  if(now-a.windowStart>1000){a.windowStart=now;a.count=0}if(++a.count>12){ws.serializeAttachment(a);if(a.count===FAIR_PLAY.floodPerSecond){const alert=flagForReview(state,a.seat,'request_flood',`${FAIR_PLAY.floodPerSecond} control messages arrived from this player within one second.`,{messages:a.count,windowMs:1000},now);if(alert)await this.review(state,alert)}return}ws.serializeAttachment(a);
   let data;try{data=JSON.parse(message)}catch{ws.send(JSON.stringify({type:'error',message:'Invalid message.'}));return}
   if(!data||typeof data!=='object')return;
   if(data.type==='sync'){ws.send(JSON.stringify(this.view(state,a.seat)));return}
+  if(data.type==='review_resume'){
+   if(a.seat!==0||state.phase!=='review'||!state.players.every((p,i)=>this.online(state,i))){ws.send(JSON.stringify({type:'error',message:'Only the host can resume after all players reconnect.'}));return}
+   this.audit(state,a.seat,'host_resume',{alertId:state.monitorAlert?.id},now);resumeReview(state,now);this.save(state);await this.schedule(state);this.broadcast();return;
+  }
   if(data.type==='ready'&&['waiting','finished'].includes(state.phase)){
    state.players[a.seat].ready=true;
    this.save(state);await this.schedule(state);this.broadcast();return;
@@ -101,6 +122,10 @@ export class SpotRoom extends DurableObject {
   if(data.type==='claim'){
    if(now-a.lastAttempt<150)return;a.lastAttempt=now;ws.serializeAttachment(a);
    if(!state.players.every((p,i)=>this.online(state,i))){ws.send(JSON.stringify({type:'error',message:'Waiting for all players to reconnect.'}));return}
+   if(state.phase==='review'){ws.send(JSON.stringify(this.view(state,a.seat)));return}
+   const check=inspectClaim(state,a.seat,data.symbol,data.round,now);
+   this.audit(state,a.seat,'claim',{submittedRound:Number.isSafeInteger(data.round)?data.round:null,correct:check.correct,reactionMs:check.reactionMs,timingEligible:!!state.timingEligible},now);
+   if(check.alert){await this.review(state,check.alert);return}
    const result=claim(state,a.seat,data.symbol,data.round,now);
    if(result.error){ws.send(JSON.stringify(this.view(state,a.seat)));ws.send(JSON.stringify({type:'error',message:result.error}));return}
    this.save(state);await this.schedule(state);this.broadcast();
@@ -116,12 +141,12 @@ export class SpotRoom extends DurableObject {
  async webSocketClose(ws,code){try{if(code>=1000&&code<5000&&![1004,1005,1006,1015].includes(code))ws.close(code);else ws.close()}catch{}await this.disconnect(ws)}
  async webSocketError(ws){try{ws.close(1011,'Connection error')}catch{}await this.disconnect(ws)}
  async alarm(){
-  const state=this.load();if(!state)return;
-  if(!this.valid(state)){for(const ws of this.ctx.getWebSockets()){try{ws.close(4004,'Room expired')}catch{}}this.ctx.storage.sql.exec('DELETE FROM room WHERE id=1');await this.ctx.storage.deleteAlarm();return}
+  const state=this.load();if(!state){await this.retainAudit();return}
+  if(!this.valid(state)){for(const ws of this.ctx.getWebSockets()){try{ws.close(4004,'Room expired')}catch{}}this.ctx.storage.sql.exec('DELETE FROM room WHERE id=1');await this.retainAudit();return}
   if(Date.now()>=state.nextAt&&['countdown','reveal'].includes(state.phase)){
    if(!state.players.every((p,i)=>this.online(state,i))){state.needsNextRound=state.phase==='reveal';state.phase='paused'}
-   else if(state.phase==='countdown')state.phase='playing';
-   else{state.round++;deal(state);state.phase='playing'}
+   else if(state.phase==='countdown')beginRound(state);
+   else{state.round++;deal(state);beginRound(state)}
    this.save(state);this.broadcast(state);
   }
   await this.schedule(state);

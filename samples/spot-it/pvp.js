@@ -44,7 +44,7 @@
  function paintState(state){
   if(!pvp)return;const previous=pvp.state;pvp.state=state;pvp.clockOffset=state.serverNow-Date.now();
   applyDifficulty(state.difficulty||'normal');
-  const me=state.players[state.you];
+  const me=state.players[state.you];window.SPOT_MONITOR?.paint(state);
   // State broadcasts can repeat on reconnect or when previewing a different player.
   // Sound follows authoritative transitions, never a local claim or a card repaint.
   if(!previous&&state.lastPoint)pvp.soundPoint=state.game+':'+state.round;
@@ -73,6 +73,7 @@
   $('start-button').textContent=['waiting','finished'].includes(state.phase)?(canStart?'Start match':me.ready?'Waiting…':state.phase==='finished'?'Rematch':'Ready'):'Live';
   if(state.phase==='waiting')setStatus(state.players.length<2?'Copy the link and invite your friends.':canStart?'Everyone is ready. Start the match when your group has joined.':me.ready?'You’re ready. Waiting for the group…':'Press Ready. The host starts after everyone joins.');
   else if(state.phase==='paused')setStatus('Match paused until everyone reconnects.');
+  else if(state.phase==='review')setStatus('Match stopped · activity flagged from '+(state.monitoring?.alert?.name||'a player'),'bad');
   else if(state.phase==='playing')setStatus('Find the match. First to 20 wins.');
   else if(state.phase==='countdown'){if($('result-modal').open)$('result-modal').close();tickCountdown()}
   if(state.lastPoint&&['reveal','finished'].includes(state.phase)){
@@ -91,7 +92,7 @@
   history.replaceState(null,'',linkFor(room));connect();
  }
  function leave(){
-  clearTimeout(connectTimer);const old=pvp;pvp=null;window.SPOT_VOICE?.setSession(null);old?.socket?.close(1000,'Left room');
+  clearTimeout(connectTimer);const old=pvp;pvp=null;window.SPOT_MONITOR?.clear();window.SPOT_VOICE?.setSession(null);old?.socket?.close(1000,'Left room');
   document.body.classList.remove('pvp-mode');$('pvp-button').hidden=false;$('room-strip').hidden=true;$('difficulty').hidden=false;$('pause-button').hidden=false;$('ai-timer-wrap').hidden=false;
   $('start-button').disabled=false;$('start-button').textContent='Start ↗';$('pause-button').disabled=true;$('pause-button').textContent='Pause';$('self-name').textContent='YOU';$('opponent-name').textContent='AI';document.querySelector('.deck.ai .card-label').textContent='AI';aiCardEl.setAttribute('aria-label','AI card');$('play-again').textContent='Again ↗';
   const url=new URL(location.href);url.searchParams.delete('room');history.replaceState(null,'',url);stopTimers();roundActive=started=paused=false;p1Score=aiScore=round=0;updateScores();deal();$('round-label').textContent='Round 01';setStatus('Press Start when you’re ready.');if($('result-modal').open)$('result-modal').close();window.SPOT_MENU?.open();

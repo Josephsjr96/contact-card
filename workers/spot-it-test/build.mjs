@@ -10,7 +10,7 @@ const subdomain=process.env.CLOUDFLARE_WORKERS_SUBDOMAIN||'josephsanjari1996';
 const origin=`https://${frontendName}.${subdomain}.workers.dev`;
 const api=`https://${backendName}.${subdomain}.workers.dev`;
 const manifest={},assets=[];
-for(const name of ['index.html','menu.css','menu.js','sound.js','pvp.js','music.js','voice.js','voice.css','voice-worklet.js','media/cheater-of-the-month.png']){
+for(const name of ['index.html','menu.css','menu.js','sound.js','pvp.js','music.js','voice.js','voice.css','voice-worklet.js','monitor.js','monitor.css','media/cheater-of-the-month.png']){
  const raw=await readFile(resolve(root,'samples/spot-it',name));
  let text=name.endsWith('.png')?null:raw.toString('utf8');
  if(name==='pvp.js'){
